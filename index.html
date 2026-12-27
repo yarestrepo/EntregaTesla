@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tesla Model Y 2027 - Lista de Chequeo</title>
+<meta name="claude:search" content="Lista de chequeo para revisar la entrega de un Tesla Model Y 2027. Se marca cada punto como bien, detalle o falla, se anotan observaciones y se comparte un reporte. Diseño oscuro pensado para celular.">
+<style>
+:root{--red:#e82127;--bg:#171a20;--card:#23262e;--ok:#2ecc71;--issue:#f39c12;--fail:#e74c3c;--blue:#3498db;--mut:rgba(255,255,255,.55);--soft:rgba(255,255,255,.07)}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:#fff;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:10;background:#20232a;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;font-size:12px}
+h1{font-size:17px;margin-bottom:8px}
+.row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bar{height:8px;background:var(--soft);border-radius:4px;margin:6px 0;overflow:hidden}
+#fill{height:100%;width:0;background:var(--ok);transition:width .3s}
+.box,details{margin:12px;background:var(--card);border-radius:14px}
+.box{padding:14px;font-size:13px;line-height:1.5;color:var(--mut)}
+summary{padding:16px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+summary span{color:var(--mut);font-size:12px;font-weight:400}
+.item{margin:0 10px 8px;padding:12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--soft)}
+.main{display:flex;gap:10px;font-size:14px;line-height:1.4}
+.main>div{flex:1}
+small{display:block;color:var(--mut);font-size:12px;margin-top:4px}
+button{font:inherit;color:#fff;border:0;border-radius:10px;cursor:pointer;background:var(--soft)}
+.st{width:40px;height:40px;flex:none;border:2px solid rgba(255,255,255,.25);background:none}
+.nt{width:36px;height:36px;flex:none}
+.extra{display:none;margin-top:10px}
+.open .extra{display:block}
+.extra .row button{flex:1;padding:10px;font-size:12px}
+textarea{width:100%;min-height:60px;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--soft);background:#15171c;color:#fff;font:inherit}
+[data-s=ok]{border-color:var(--ok)}[data-s=issue]{border-color:var(--issue)}[data-s=fail]{border-color:var(--fail)}
+[data-s=ok] .st{background:var(--ok)}[data-s=issue] .st{background:var(--issue)}[data-s=fail] .st{background:var(--fail)}
+footer{position:fixed;bottom:0;left:0;right:0;display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg)}
+footer button{flex:1;padding:14px;font-weight:600}
+#send{background:var(--blue)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));padding:12px;border-radius:10px;background:#fff;color:#111;font-size:13px;display:none}
+dialog{margin:auto;border:0;border-radius:16px;padding:20px;background:#2c2f36;color:#fff;max-width:320px}
+dialog button{padding:10px 16px;margin:14px 8px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚡ Model Y 2027 — Entrega</h1>
+  <div class="row"><span id="ptext"></span><span id="saved"></span></div>
+  <div class="bar"><div id="fill"></div></div>
+  <div class="row" id="counts"></div>
+</header>
+<div class="box">Revisa con luz del día y sin afán. Toca el cuadro para marcar (bien, detalle, falla) y 📝 para anotar.</div>
+<main id="list"></main>
+<div class="box" id="summaryBox" hidden></div>
+<footer><button id="reset">🔄 Limpiar</button><button id="send">📤 Enviar reporte</button></footer>
+<div id="toast" role="status"></div>
+<dialog id="dlg">¿Borrar todos los estados y notas?<br><button id="no">Cancelar</button><button id="yes" style="background:var(--red)">Sí, borrar</button></dialog>
+<script>
+// Cada ítem: [id fijo, texto, ayuda]. No cambies los ids: ahí quedan guardadas las notas.
+const data=[
+['📄 Documentación',[
+['docs_0','El VIN coincide con la factura o contrato','Parabrisas (esquina inferior, lado conductor) y marco de la puerta. Compara carácter por carácter.'],
+['docs_1','Tienes contrato, garantía y factura','Copia física o digital antes de irte.'],
+['docs_2','Color, rines e interior son los que pediste','Compara con tu orden en la app.'],
+['docs_3','Recibiste las tarjetas llave que indica tu orden','Pruébalas: abren y encienden el carro si el celular falla.'],
+['docs_4','El odómetro marca un kilometraje razonable','Un carro nuevo suele traer pocos km. Si ves más de 50, pregunta por qué.']]],
+['🎨 Pintura',[
+['paint_0','Sin rayones ni marcas en ningún panel','Recorre el carro a 30 cm.'],
+['paint_1','Sin burbujas, grumos ni descascarados','Mira sobre todo capó y techo.'],
+['paint_2','Tono parejo en todos los paneles','Compara capó, puertas y guardafangos.'],
+['paint_3','Sin textura de “cáscara de naranja” marcada','Mira el reflejo de la luz sobre la pintura.'],
+['paint_4','Bordes de puertas y capó bien pintados','Abre todo y revisa por dentro.'],
+['paint_5','Faldones y paragolpes sin daños','Agáchate y revisa la parte baja.']]],
+['📐 Paneles',[
+['panels_0','Separaciones de las puertas parejas','Arriba contra abajo, e izquierda contra derecha.'],
+['panels_1','El capó cierra parejo','Míralo de frente.'],
+['panels_2','El baúl cierra alineado','Misma distancia a ambos lados.'],
+['panels_3','Guardafangos alineados con las puertas','Pasa el dedo por la unión: sin escalones.'],
+['panels_4','Molduras bien pegadas','Nada suelto en ventanas y puertas.']]],
+['🪟 Vidrios y techo',[
+['glass_0','Parabrisas sin rayones, astillas ni fisuras','Míralo a contraluz.'],
+['glass_1','Ventanas laterales y trasera en buen estado',''],
+['glass_2','Techo de vidrio sin rayones ni manchas','Por dentro y por fuera.'],
+['glass_3','Empaques de caucho bien puestos','Sin partes sueltas ni arrugadas.'],
+['glass_4','Sin silbidos de aire','Compruébalo en la prueba de manejo, si hay.']]],
+['🚪 Puertas, capó y baúl',[
+['doors_0','Las 4 puertas abren y cierran suave',''],
+['doors_1','Las manijas responden bien',''],
+['doors_2','El capó delantero abre y cierra bien','Ciérralo como te muestre el asesor, sin golpearlo.'],
+['doors_3','El baúl eléctrico funciona','Prueba botón, pantalla y app.'],
+['doors_4','La tapa del puerto de carga abre y cierra','Atrás, lado izquierdo.'],
+['doors_5','Sin ruidos raros al cerrar','']]],
+['🛋️ Interior',[
+['interior_0','Pantalla responde y no tiene píxeles dañados','Busca puntos fijos sobre fondos claros y oscuros.'],
+['interior_1','Mandos del volante funcionan','Cambian según la versión: pide que te expliquen cada uno.'],
+['interior_2','Asientos eléctricos se mueven en todas las direcciones',''],
+['interior_3','Calefacción de asientos funciona (si la tiene)',''],
+['interior_4','Tapizado sin manchas, rayones ni costuras sueltas',''],
+['interior_5','Guantera y compartimientos abren y cierran',''],
+['interior_6','Todos los parlantes suenan','Mueve el balance del sonido.'],
+['interior_7','El aire acondicionado y la calefacción responden','Prueba mínimo y máximo.'],
+['interior_8','Todos los cinturones salen y recogen bien',''],
+['interior_9','Los espejos se ajustan','Desde la pantalla.']]],
+['📷 Cámaras y asistencia',[
+['cameras_0','Cámara de reversa clara',''],
+['cameras_1','Cámaras laterales claras','Prueba las direccionales.'],
+['cameras_2','La vista de estacionamiento muestra obstáculos',''],
+['cameras_3','El piloto automático que compraste aparece activo','Compara con tu orden.']]],
+['💡 Luces',[
+['lights_0','Luces bajas y altas',''],
+['lights_1','Luces traseras',''],
+['lights_2','Direccionales adelante y atrás',''],
+['lights_3','Luces de freno','Pide que alguien mire.'],
+['lights_4','Luz de reversa',''],
+['lights_5','Luces interiores','']]],
+['🔧 Mecánica y llantas',[
+['mechanical_0','Presión de llantas correcta','Compara la pantalla con la etiqueta del marco de la puerta del conductor.'],
+['mechanical_1','Rines sin rayones ni golpes',''],
+['mechanical_2','4 llantas nuevas, misma marca y modelo',''],
+['mechanical_3','La dirección va recta','En vía plana y segura, sin soltar del todo el volante.'],
+['mechanical_4','Frenos sin ruidos ni vibraciones',''],
+['mechanical_5','Limpiaparabrisas y agua funcionan','Pide que te muestren los controles.'],
+['mechanical_6','Suspensión sin golpes ni ruidos','Pasa por un reductor.'],
+['mechanical_7','El frenado regenerativo funciona','Al soltar el acelerador frena y la pantalla muestra energía recuperándose.']]],
+['📱 Conexiones',[
+['software_0','Bluetooth y app de Tesla funcionan',''],
+['software_1','La llave del celular abre el carro','Aléjate y vuelve con el celular en el bolsillo.'],
+['software_2','Navegación y mapas cargan',''],
+['software_3','Software sin actualizaciones pendientes','En la sección Software de la pantalla.'],
+['software_4','El WiFi conecta','Puedes probar compartiendo internet del celular.'],
+['software_5','Música y radio funcionan','']]],
+['🔋 Carga y batería',[
+['charging_0','Recibiste el cargador móvil, si tu compra lo incluye','Verifica también qué enchufes trae (110 V / 220 V).'],
+['charging_type2','Adaptadores y conectores son compatibles con Colombia','Tipo 2 para carga AC y CCS2 para carga rápida.'],
+['charging_2','Batería con carga suficiente para tu regreso','Mira la autonomía contra la distancia hasta tu casa.'],
+['charging_3','El carro carga al conectarlo','Si hay cargador disponible.']]]
+];
+
+const KEY='teslaChecklistV2',ICON={ok:'✓',issue:'⚠',fail:'✗'},NEXT={pending:'ok',ok:'issue',issue:'fail',fail:'pending'};
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const all=data.flatMap(s=>s[1]);
+let state={},canSave=true;
+
+function load(){
+  let saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){canSave=false}
+  state={};
+  all.forEach(([id])=>state[id]={status:'pending',note:'',...saved[id]});
+}
+function save(){
+  try{
+    if(!canSave)throw 0;
+    localStorage.setItem(KEY,JSON.stringify(state));
+    $('saved').textContent='Guardado '+new Date().toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'});
+  }catch(e){$('saved').textContent='⚠ No se está guardando'}
+  update();
+}
+function render(){
+  $('list').innerHTML=data.map(([title,items],i)=>`<details ${i?'':'open'}><summary>${title}<span></span></summary>${items.map(([id,text,hint])=>`
+    <div class="item" data-id="${id}" data-s="${state[id].status}">
+      <div class="main"><button class="st" aria-label="Cambiar estado">${ICON[state[id].status]||''}</button>
+      <div>${text}<small>${hint}</small></div><button class="nt" aria-label="Nota">📝</button></div>
+      <div class="extra"><div class="row"><button data-set="ok">✓ Bien</button><button data-set="issue">⚠ Detalle</button><button data-set="fail">✗ Falla</button></div>
+      <textarea placeholder="¿Qué encontraste?"></textarea></div>
+    </div>`).join('')}</details>`).join('');
+  document.querySelectorAll('.item').forEach(el=>{
+    const note=state[el.dataset.id].note;
+    el.querySelector('textarea').value=note;
+    el.classList.toggle('open',!!note);
+  });
+}
+function update(){
+  const n={pending:0,ok:0,issue:0,fail:0};
+  all.forEach(([id])=>n[state[id].status]++);
+  const done=all.length-n.pending,pct=Math.round(done/all.length*100);
+  $('ptext').textContent=`${done} de ${all.length} (${pct}%)`;
+  $('fill').style.width=pct+'%';
+  $('counts').textContent=`✓ ${n.ok} bien · ⚠ ${n.issue} detalles · ✗ ${n.fail} fallas · ${n.pending} pendientes`;
+  document.querySelectorAll('details').forEach((d,i)=>{
+    const items=data[i][1];
+    d.querySelector('summary span').textContent=`${items.filter(([id])=>state[id].status!=='pending').length}/${items.length}`;
+  });
+  const bad=all.filter(([id])=>['issue','fail'].includes(state[id].status));
+  $('summaryBox').hidden=!bad.length;
+  $('summaryBox').innerHTML='<b>Por reclamar antes de firmar</b>'+bad.map(([id,text])=>`<p>${ICON[state[id].status]} ${text}${state[id].note?'<small>'+esc(state[id].note)+'</small>':''}</p>`).join('');
+}
+function setStatus(el,s){
+  state[el.dataset.id].status=el.dataset.s=s;
+  el.querySelector('.st').textContent=ICON[s]||'';
+  if(s==='issue'||s==='fail')el.classList.add('open');
+  save();
+}
+function toast(msg){
+  $('toast').textContent=msg;$('toast').style.display='block';
+  setTimeout(()=>$('toast').style.display='none',3500);
+}
+function report(){
+  let r=`🚗 ENTREGA TESLA MODEL Y 2027\n📅 ${new Date().toLocaleString('es-CO')}\n${$('counts').textContent}\n`;
+  data.forEach(([title,items])=>{
+    r+=`\n${title.toUpperCase()}\n`;
+    items.forEach(([id,text])=>{
+      const s=state[id];
+      r+=`${{ok:'✅',issue:'⚠️',fail:'❌',pending:'⬜'}[s.status]} ${text}\n${s.note?'   📝 '+s.note+'\n':''}`;
+    });
+  });
+  return r;
+}
+async function send(){
+  const text=report();
+  if(navigator.share){
+    try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
+  }
+  try{await navigator.clipboard.writeText(text);toast('Reporte copiado. Pégalo en WhatsApp o correo.')}
+  catch(e){toast('No se pudo compartir. Toma pantallazos del resumen.')}
+}
+
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const el=b.closest('.item');
+  if(b.classList.contains('st'))setStatus(el,NEXT[el.dataset.s]);
+  else if(b.classList.contains('nt'))el.classList.toggle('open');
+  else setStatus(el,b.dataset.set);
+});
+$('list').addEventListener('input',e=>{state[e.target.closest('.item').dataset.id].note=e.target.value;save()});
+$('send').onclick=send;
+$('reset').onclick=()=>$('dlg').showModal();
+$('no').onclick=()=>$('dlg').close();
+$('yes').onclick=()=>{state={};all.forEach(([id])=>state[id]={status:'pending',note:''});canSave=true;render();save();$('dlg').close()};
+load();render();update();
+</script>
+</body>
+</html>
